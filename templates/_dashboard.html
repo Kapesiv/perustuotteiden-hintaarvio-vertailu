@@ -1,0 +1,46 @@
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Tanaan halvin</p>
+      <h2>{{ overview.winner_store.name }}</h2>
+    </div>
+  </div>
+
+  <article class="card card-spotlight tone-gold">
+    <p class="card-label">Korin hinta</p>
+    <p class="spotlight-metric">{{ overview.winner_store.basket_total }} EUR</p>
+    <p class="spotlight-meta">Paivitetty {{ updated_at }}</p>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Rivit</p>
+      <h2>Voittavan kaupan tuotteet</h2>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tuote</th>
+          <th>Yksikkohinta</th>
+          <th>Maara</th>
+          <th>Rivisumma</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in overview.winner_store.rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.price }} EUR</td>
+          <td>{{ row.quantity }}</td>
+          <td>{{ row.line_total }} EUR</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

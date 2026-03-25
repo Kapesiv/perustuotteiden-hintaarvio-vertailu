@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Halvin Ostoskori</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Admin</p>
+        <h1>Paivan hinnat sisaan turvallisesti</h1>
+        <p class="lead">
+          Tuo CSV tai paivita hinnat kasin. Paivittainen automaatio osaa kayttaa naita tietoja
+          ilman live-scrapingia.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <div class="hero-stat-label">Viimeisin snapshot</div>
+        <div class="hero-stat-value">{{ latest_date }}</div>
+        <div class="hero-stat-note"><a href="{{ url_for('index') }}" class="admin-link">Takaisin dashboardiin</a></div>
+      </div>
+    </header>
+
+    {% if message %}
+    <section class="status-banner">
+      <strong>Info:</strong> {{ message }}
+    </section>
+    {% endif %}
+
+    <section class="panel two-column">
+      <div class="panel-block">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Suositus</p>
+            <h2>Paivita hinnat CSV-virralla</h2>
+          </div>
+        </div>
+        <div class="admin-form">
+          <p class="admin-copy">
+            Lataa valmis CSV pohjaksi, muuta vain paivan hinnat ja tuo tiedosto takaisin.
+            Tama korvaa paivittaisen ruudukon tayton.
+          </p>
+          <div class="basket-actions">
+            <a class="primary-button" href="{{ url_for('admin_export_template', snapshot_date=suggested_date) }}">Lataa taman paivan pohja</a>
+            <a class="ghost-link" href="{{ url_for('admin_export_latest') }}">Lataa viimeisin snapshot</a>
+          </div>
+          <div class="basket-item admin-note-card">
+            <span class="basket-name">Esimerkkitiedosto</span>
+            <span class="basket-meta">Voit kopioida taman tiedoston suoraan paivan pohjaksi.</span>
+            <code class="inline-code">{{ example_file }}</code>
+          </div>
+          <div class="basket-item admin-note-card">
+            <span class="basket-name">Automaattinen import-kansio</span>
+            <span class="basket-meta">Voit myos pudottaa CSV:n tahan kansioon. Se kasitellaan seuraavassa daily refresh -ajossa.</span>
+            <code class="inline-code">{{ imports_dir }}</code>
+          </div>
+          <div class="basket-item admin-note-card">
+            <span class="basket-name">Hylatyt CSV:t</span>
+            <span class="basket-meta">Virheellinen tiedosto ei mene tietokantaan, vaan siirtyy tahan kansioon.</span>
+            <code class="inline-code">{{ rejected_dir }}</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">CSV</p>
+            <h2>Tuo paivan hinnat tiedostosta</h2>
+          </div>
+        </div>
+        <form class="admin-form" action="{{ url_for('admin_import_csv') }}" method="post" enctype="multipart/form-data">
+          <label class="basket-item">
+            <span class="basket-name">CSV-tiedosto</span>
+            <span class="basket-meta">Muoto: snapshot_date,store,product_id,price · {{ expected_rows }} riviä per paiva</span>
+            <input type="file" name="price_csv" accept=".csv,text/csv" required>
+          </label>
+          <button class="primary-button" type="submit">Tuo CSV</button>
+        </form>
+      </div>
+
+      <div class="panel-block">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Tyokulku</p>
+            <h2>Kolme nopeaa vaihetta</h2>
+          </div>
+        </div>
+        <div class="admin-steps">
+          <p>1. Lataa taman paivan CSV-pohja administa.</p>
+          <p>2. Paivita hinnat taulukossa tai tekstieditorissa.</p>
+          <p>3. Tuo CSV takaisin tai pudota se import-kansioon.</p>
+          <p>4. Jos tiedostosta puuttuu yksikin tuote tai kauppa, koko CSV hylataan.</p>
+        </div>
+        <pre class="code-card">snapshot_date,store,product_id,price
+2026-03-24,S-kaupat,milk_1l,1.09
+2026-03-24,K-Ruoka,milk_1l,1.19
+2026-03-24,Lidl,milk_1l,0.99</pre>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading panel-heading-stack">
+        <div>
+          <p class="eyebrow">Vararatkaisu</p>
+          <h2>Paivita hinnat suoraan selaimesta</h2>
+        </div>
+      </div>
+      <p class="admin-copy">
+        Tama lomake on yha kaytettavissa, mutta CSV-virta on tarkoitettu paivittaiseksi paatyykaluksi.
+      </p>
+
+      <form class="admin-form" action="{{ url_for('admin_manual_update') }}" method="post">
+        <div class="admin-date-row">
+          <label class="basket-item admin-date-card">
+            <span class="basket-name">Snapshot paiva</span>
+            <input type="date" name="snapshot_date" value="{{ suggested_date }}">
+          </label>
+        </div>
+
+        <div class="matrix-wrap">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Tuote</th>
+                {% for store in stores %}
+                <th>{{ store }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for product in products %}
+              <tr>
+                <td class="matrix-category">
+                  <div>{{ product.label }}</div>
+                  <div class="matrix-qty">{{ product.category }}</div>
+                </td>
+                {% for store in stores %}
+                <td>
+                  <input
+                    class="admin-price-input"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    name="price__{{ loop.index0 }}__{{ product.id }}"
+                    value="{{ prices[(store, product.id)] }}"
+                  >
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="basket-actions">
+          <button class="primary-button" type="submit">Tallenna hinnat</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

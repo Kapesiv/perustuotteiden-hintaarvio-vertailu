@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halvin Ostoskori</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Tanaan</p>
+        <h1>Paivan Halvin Kori</h1>
+        <p class="lead">
+          Valitse maarat ja nae vain taman paivan halvin vaihtoehto.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <div class="hero-stat-label">Paivitetty</div>
+        <div class="hero-stat-value">{{ updated_at }}</div>
+        <div class="hero-stat-note">Seuraava paivitys {{ refresh.next_snapshot }}</div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="panel-heading panel-heading-stack">
+        <div>
+          <p class="eyebrow">Ostoskori</p>
+          <h2>Valitse maarat</h2>
+        </div>
+      </div>
+
+      <form class="basket-form" id="basket-form" method="get">
+        <div class="basket-grid">
+          {% for product in products %}
+          <label class="basket-item">
+            <span class="basket-name">{{ product.label }}</span>
+            <span class="basket-meta">{{ product.category }} · {{ product.unit }}</span>
+            <input
+              type="number"
+              min="0"
+              max="12"
+              name="{{ product.id }}"
+              value="{{ basket[product.id] }}"
+              data-product-id="{{ product.id }}"
+            >
+          </label>
+          {% endfor %}
+        </div>
+        <div class="basket-actions">
+          <a class="ghost-link" href="{{ url_for('index') }}">Palauta oletus</a>
+          <span class="auto-note" id="basket-status" aria-live="polite">Paivita taman paivan hinnat tiedostossa data/current_prices.csv.</span>
+        </div>
+      </form>
+    </section>
+
+    <main id="dashboard-content">
+      {{ dashboard_html|safe }}
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
